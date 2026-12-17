@@ -1,0 +1,11 @@
+[
+    {
+        "id": "b4d5698c-fd5a-4561-87ce-9bc5981bc94b",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "A Python project management application",
+        "task_ids": [
+            "b284861a-52cc-43a0-8a8e-efab43efbd14"
+        ]
+    }
+]
