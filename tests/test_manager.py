@@ -24,6 +24,23 @@ class TestUserManagement:
 
         assert user.is_admin() is True
 
+    
+    def test_bootstrap_admin(self, manager):
+        admin = manager.bootstrap_admin("Alex")
+
+        assert admin.name == "Alex"
+        assert admin.role == "admin"
+        assert admin.is_admin()
+        assert manager.get_user(admin.id) is not None
+
+
+    def test_bootstrap_admin_only_works_once(self, manager):
+        manager.bootstrap_admin("Alex")
+
+        with pytest.raises(ValueError, match="bootstrap"):
+            manager.bootstrap_admin("John")
+
+
     def test_add_duplicate_user(self, manager):
         manager.add_user("Alex")
 

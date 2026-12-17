@@ -62,12 +62,35 @@ class Manager:
         )
 
     # -------------------------
+    # Administrator bootstrap
+    # -------------------------
+
+    def bootstrap_admin(self, name):
+        if self.users:
+            raise ValueError(
+                "Administrator bootstrap is only allowed when no users exist."
+            )
+
+        admin = User(
+            name=name,
+            role="admin",
+            user_id=generate_id()
+        )
+
+        self.users.append(admin)
+        self.save_users()
+
+        return admin
+
+    # -------------------------
     # User management
     # -------------------------
 
     def add_user(self, name, role="user"):
-        if any(user.name.lower() == name.strip().lower()
-               for user in self.users):
+        if any(
+            user.name.lower() == name.strip().lower()
+            for user in self.users
+        ):
             raise ValueError("A user with this name already exists.")
 
         user = User(
