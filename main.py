@@ -21,7 +21,6 @@ console = Console()
 error_console = Console(stderr=True)
 
 
-# Output helpers
 
 def success(message):
     console.print(Text(message, style="bold green"))
@@ -85,7 +84,6 @@ def add_actor_argument(parser):
     )
 
 
-# Bootstrap command
 
 def bootstrap_admin(manager, args):
     admin = manager.bootstrap_admin(args.name)
@@ -96,7 +94,6 @@ def bootstrap_admin(manager, args):
     )
 
 
-# Add commands
 
 def add_user(manager, args):
     user = manager.add_user(
@@ -137,8 +134,6 @@ def add_task(manager, args):
         f"(ID: {task.id}, Status: {task.status})"
     )
 
-
-# List commands
 
 def list_users(manager, args):
     users = manager.list_users(actor_id=args.actor_id)
@@ -200,7 +195,6 @@ def list_tasks(manager, args):
     console.print(table)
 
 
-# View commands
 
 def view_user(manager, args):
     user = manager.get_user(args.id)
@@ -274,7 +268,6 @@ def view_task(manager, args):
     )
 
 
-# Update commands
 
 def update_user(manager, args):
     user = manager.update_user(
@@ -312,8 +305,6 @@ def update_task(manager, args):
     )
 
 
-# Argument parser
-
 def build_parser():
     parser = argparse.ArgumentParser(
         description="CLI Project Management System",
@@ -336,7 +327,6 @@ def build_parser():
         required=True
     )
 
-    # Bootstrap administrator
 
     bootstrap_parser = subparsers.add_parser(
         "bootstrap-admin",
@@ -349,7 +339,6 @@ def build_parser():
     )
     bootstrap_parser.set_defaults(func=bootstrap_admin)
 
-    # Add user
 
     add_user_parser = subparsers.add_parser(
         "add-user",
@@ -364,8 +353,6 @@ def build_parser():
     add_actor_argument(add_user_parser)
     add_user_parser.set_defaults(func=add_user)
 
-    # Add project
-
     add_project_parser = subparsers.add_parser(
         "add-project",
         help="Create a project"
@@ -376,7 +363,6 @@ def build_parser():
     add_actor_argument(add_project_parser)
     add_project_parser.set_defaults(func=add_project)
 
-    # Add task
 
     add_task_parser = subparsers.add_parser(
         "add-task",
@@ -401,7 +387,6 @@ def build_parser():
         add_actor_argument(command_parser)
         command_parser.set_defaults(func=handler)
 
-    # View commands
 
     for command, handler, help_text in [
         ("view-user", view_user, "View a user"),
@@ -416,7 +401,6 @@ def build_parser():
         add_actor_argument(command_parser)
         command_parser.set_defaults(func=handler)
 
-    # Update user
 
     update_user_parser = subparsers.add_parser(
         "update-user",
@@ -431,7 +415,6 @@ def build_parser():
     add_actor_argument(update_user_parser)
     update_user_parser.set_defaults(func=update_user)
 
-    # Update project
 
     update_project_parser = subparsers.add_parser(
         "update-project",
@@ -443,7 +426,6 @@ def build_parser():
     add_actor_argument(update_project_parser)
     update_project_parser.set_defaults(func=update_project)
 
-    # Update task
 
     update_task_parser = subparsers.add_parser(
         "update-task",
@@ -463,7 +445,6 @@ def build_parser():
     return parser
 
 
-# Application entry point
 
 def main(argv=None):
     parser = build_parser()
