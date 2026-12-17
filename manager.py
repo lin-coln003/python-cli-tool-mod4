@@ -5,6 +5,11 @@ from models.user import User
 from models.project import Project
 from models.task import Task
 
+from services.authorization import (
+    AuthorizationService,
+    AuthorizationError
+)
+
 from utils.storage import load_data, save_data
 from utils.helpers import generate_id
 
@@ -62,6 +67,36 @@ class Manager:
         )
 
     # -------------------------
+    # Authorization helpers
+    # -------------------------
+
+    def _get_actor(self, actor_id):
+        if actor_id is None:
+            raise AuthorizationError("Authentication required.")
+
+        actor = self.get_user(actor_id)
+
+        if actor is None:
+            raise AuthorizationError("Invalid acting user.")
+
+        return actor
+
+    def _require_admin(self, actor_id):
+        actor = self._get_actor(actor_id)
+        AuthorizationService.require_admin(actor)
+        return actor
+
+    def _require_project_access(self, actor_id, project):
+        actor = self._get_actor(actor_id)
+
+        AuthorizationService.require_owner_or_admin(
+            actor,
+            project
+        )
+
+        return actor
+
+    # -------------------------
     # Administrator bootstrap
     # -------------------------
 
@@ -86,7 +121,9 @@ class Manager:
     # User management
     # -------------------------
 
-    def add_user(self, name, role="user"):
+    def add_user(self, name, role="user", *, actor_id=None):
+        self._require_admin(actor_id)
+
         if any(
             user.name.lower() == name.strip().lower()
             for user in self.users
@@ -118,10 +155,20 @@ class Manager:
 
         return None
 
-    def list_users(self):
-        return self.users
+    def list_users(self, *, actor_id=None):
+        self._require_admin(actor_id)
+        return list(self.users)
 
-    def update_user(self, user_id, name=None, role=None):
+    def update_user(
+        self,
+        user_id,
+        name=None,
+        role=None,
+        *,
+        actor_id=None
+    ):
+        self._require_admin(actor_id)
+
         user = self.get_user(user_id)
 
         if not user:
@@ -142,17 +189,32 @@ class Manager:
             user.role = role
 
         self.save_users()
+
         return user
 
     # -------------------------
     # Project management
     # -------------------------
 
-    def add_project(self, user_name, title, description=""):
+    def add_project(
+        self,
+        user_name,
+        title,
+        description="",
+        *,
+        actor_id=None
+    ):
+        actor = self._get_actor(actor_id)
+
         user = self.find_user_by_name(user_name)
 
         if not user:
             raise ValueError("User not found.")
+
+        if not actor.is_admin() and actor.id != user.id:
+            raise AuthorizationError(
+                "Permission denied. You can only create projects for yourself."
+            )
 
         project = Project(
             title=title,
@@ -183,20 +245,42 @@ class Manager:
 
         return None
 
-    def list_projects(self, user_id=None):
-        if user_id:
-            return [
-                project for project in self.projects
-                if project.user_id == user_id
-            ]
+    def list_projects(self, user_id=None, *, actor_id=None):
+        actor = self._get_actor(actor_id)
 
-        return self.projects
+        if actor.is_admin():
+            if user_id is not None:
+                return [
+                    project for project in self.projects
+                    if project.user_id == user_id
+                ]
 
-    def update_project(self, project_id, title=None, description=None):
+            return list(self.projects)
+
+        if user_id is not None and user_id != actor.id:
+            raise AuthorizationError(
+                "Permission denied. You cannot view another user's projects."
+            )
+
+        return [
+            project for project in self.projects
+            if project.user_id == actor.id
+        ]
+
+    def update_project(
+        self,
+        project_id,
+        title=None,
+        description=None,
+        *,
+        actor_id=None
+    ):
         project = self.get_project(project_id)
 
         if not project:
             raise ValueError("Project not found.")
+
+        self._require_project_access(actor_id, project)
 
         if title is not None:
             project.title = Project._validate_title(title)
@@ -205,17 +289,20 @@ class Manager:
             project.description = description
 
         self.save_projects()
+
         return project
 
     # -------------------------
     # Task management
     # -------------------------
 
-    def add_task(self, project_title, title):
+    def add_task(self, project_title, title, *, actor_id=None):
         project = self.find_project_by_title(project_title)
 
         if not project:
             raise ValueError("Project not found.")
+
+        self._require_project_access(actor_id, project)
 
         task = Task(
             title=title,
@@ -238,20 +325,52 @@ class Manager:
 
         return None
 
-    def list_tasks(self, project_id=None):
-        if project_id:
+    def list_tasks(self, project_id=None, *, actor_id=None):
+        actor = self._get_actor(actor_id)
+
+        if project_id is not None:
+            project = self.get_project(project_id)
+
+            if not project:
+                raise ValueError("Project not found.")
+
+            self._require_project_access(actor_id, project)
+
             return [
                 task for task in self.tasks
                 if task.project_id == project_id
             ]
 
-        return self.tasks
+        accessible_projects = self.list_projects(actor_id=actor.id)
 
-    def update_task(self, task_id, title=None, status=None):
+        accessible_project_ids = {
+            project.id for project in accessible_projects
+        }
+
+        return [
+            task for task in self.tasks
+            if task.project_id in accessible_project_ids
+        ]
+
+    def update_task(
+        self,
+        task_id,
+        title=None,
+        status=None,
+        *,
+        actor_id=None
+    ):
         task = self.get_task(task_id)
 
         if not task:
             raise ValueError("Task not found.")
+
+        project = self.get_project(task.project_id)
+
+        if not project:
+            raise ValueError("The task's project could not be found.")
+
+        self._require_project_access(actor_id, project)
 
         if title is not None:
             task.title = Task._validate_title(title)
@@ -260,4 +379,5 @@ class Manager:
             task.status = status
 
         self.save_tasks()
+
         return task
