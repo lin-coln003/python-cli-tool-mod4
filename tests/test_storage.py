@@ -1,5 +1,7 @@
 
 import json
+from pathlib import Path
+
 import pytest
 
 from utils.storage import load_data, save_data
@@ -45,7 +47,22 @@ class TestLoadData:
         file_path = tmp_path / "object.json"
         file_path.write_text('{"name": "Alex"}', encoding="utf-8")
 
-        with pytest.raises(ValueError, match="JSON data must contain a list"):
+        with pytest.raises(
+            ValueError,
+            match="JSON data must contain a list"
+        ):
+            load_data(file_path)
+
+    def test_load_file_access_error(self, tmp_path, monkeypatch):
+        file_path = tmp_path / "users.json"
+        file_path.write_text("[]", encoding="utf-8")
+
+        def raise_permission_error(*args, **kwargs):
+            raise PermissionError("Permission denied")
+
+        monkeypatch.setattr(Path, "open", raise_permission_error)
+
+        with pytest.raises(PermissionError, match="Permission denied"):
             load_data(file_path)
 
 
@@ -84,3 +101,14 @@ class TestSaveData:
         save_data(file_path, [{"name": "John"}])
 
         assert load_data(file_path) == [{"name": "John"}]
+
+    def test_save_file_access_error(self, tmp_path, monkeypatch):
+        file_path = tmp_path / "users.json"
+
+        def raise_permission_error(*args, **kwargs):
+            raise PermissionError("Permission denied")
+
+        monkeypatch.setattr(Path, "open", raise_permission_error)
+
+        with pytest.raises(PermissionError, match="Permission denied"):
+            save_data(file_path, [])
