@@ -5,7 +5,15 @@
         "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
         "description": "A Python project management application",
         "task_ids": [
-            "b284861a-52cc-43a0-8a8e-efab43efbd14"
+            "b284861a-52cc-43a0-8a8e-efab43efbd14",
+            "56b87cec-47ef-4cb9-9961-c0663c77762d"
         ]
+    },
+    {
+        "id": "7f973fc6-7ba7-433f-9e60-bbbf507a5f89",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "Project management application",
+        "task_ids": []
     }
 ]
