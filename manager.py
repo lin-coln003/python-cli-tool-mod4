@@ -28,9 +28,6 @@ class Manager:
 
         self.load_all()
 
-    # -------------------------
-    # Data loading and saving
-    # -------------------------
 
     def load_all(self):
         self.users = [
@@ -66,9 +63,6 @@ class Manager:
             [task.to_dict() for task in self.tasks]
         )
 
-    # -------------------------
-    # Authorization helpers
-    # -------------------------
 
     def _get_actor(self, actor_id):
         if actor_id is None:
@@ -96,9 +90,6 @@ class Manager:
 
         return actor
 
-    # -------------------------
-    # Administrator bootstrap
-    # -------------------------
 
     def bootstrap_admin(self, name):
         if self.users:
@@ -117,9 +108,7 @@ class Manager:
 
         return admin
 
-    # -------------------------
-    # User management
-    # -------------------------
+
 
     def add_user(self, name, role="user", *, actor_id=None):
         self._require_admin(actor_id)
@@ -192,9 +181,6 @@ class Manager:
 
         return user
 
-    # -------------------------
-    # Project management
-    # -------------------------
 
     def add_project(
         self,
@@ -291,10 +277,6 @@ class Manager:
         self.save_projects()
 
         return project
-
-    # -------------------------
-    # Task management
-    # -------------------------
 
     def add_task(self, project_title, title, *, actor_id=None):
         project = self.find_project_by_title(project_title)
