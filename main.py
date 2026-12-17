@@ -147,6 +147,12 @@ def build_parser():
         description="CLI Project Management System"
     )
 
+    parser.add_argument(
+        "--data-dir",
+        default="data",
+        help="Directory used to store application data"
+    )
+
     subparsers = parser.add_subparsers(
         dest="command",
         required=True
@@ -277,12 +283,12 @@ def build_parser():
     return parser
 
 
-def main():
+def main(argv=None):
     parser = build_parser()
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     try:
-        manager = Manager()
+        manager = Manager(data_dir=args.data_dir)
         args.func(manager, args)
 
     except (ValueError, OSError) as error:

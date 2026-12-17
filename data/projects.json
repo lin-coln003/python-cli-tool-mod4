@@ -6,7 +6,10 @@
         "description": "A Python project management application",
         "task_ids": [
             "b284861a-52cc-43a0-8a8e-efab43efbd14",
-            "56b87cec-47ef-4cb9-9961-c0663c77762d"
+            "56b87cec-47ef-4cb9-9961-c0663c77762d",
+            "9b9af40e-fd4f-4bc9-8efd-3925277818b0",
+            "8aad0d09-9d46-4947-a03c-bdb823ff0c04",
+            "202ac779-0aed-4b62-bc43-52a9db2ab3b7"
         ]
     },
     {
@@ -14,6 +17,41 @@
         "title": "CLI Tool",
         "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
         "description": "Project management application",
+        "task_ids": []
+    },
+    {
+        "id": "d00e9503-1cfd-4454-96d3-379c8bd4d2d7",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "",
+        "task_ids": []
+    },
+    {
+        "id": "d4e31e98-7005-422e-a739-2a843a913726",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "",
+        "task_ids": []
+    },
+    {
+        "id": "7a426aed-b57e-4ac3-9aa8-067eafb8deb0",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "",
+        "task_ids": []
+    },
+    {
+        "id": "3ce3cdde-d7ac-463b-a520-7b3f16b7fc2e",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "",
+        "task_ids": []
+    },
+    {
+        "id": "703796df-be90-4794-907f-b1298f1e08ac",
+        "title": "CLI Tool",
+        "user_id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "description": "",
         "task_ids": []
     }
 ]

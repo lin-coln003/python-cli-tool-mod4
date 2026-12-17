@@ -5,7 +5,12 @@
         "role": "admin",
         "project_ids": [
             "b4d5698c-fd5a-4561-87ce-9bc5981bc94b",
-            "7f973fc6-7ba7-433f-9e60-bbbf507a5f89"
+            "7f973fc6-7ba7-433f-9e60-bbbf507a5f89",
+            "d00e9503-1cfd-4454-96d3-379c8bd4d2d7",
+            "d4e31e98-7005-422e-a739-2a843a913726",
+            "7a426aed-b57e-4ac3-9aa8-067eafb8deb0",
+            "3ce3cdde-d7ac-463b-a520-7b3f16b7fc2e",
+            "703796df-be90-4794-907f-b1298f1e08ac"
         ]
     }
 ]
