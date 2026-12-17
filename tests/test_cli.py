@@ -6,12 +6,13 @@ import pytest
 import main as cli
 
 
-def create_user(tmp_path, capsys, name="Alex"):
-    cli.main([
+def create_admin(tmp_path, capsys):
+    result = cli.main([
         "--data-dir", str(tmp_path),
-        "add-user",
-        "--name", name
+        "bootstrap-admin",
+        "--name", "Admin"
     ])
+    assert result == 0
     capsys.readouterr()
 
     users = json.loads(
@@ -20,16 +21,45 @@ def create_user(tmp_path, capsys, name="Alex"):
     return users[0]
 
 
-def create_project(tmp_path, capsys, title="CLI Tool"):
-    create_user(tmp_path, capsys)
-
-    cli.main([
+def run_as_admin(tmp_path, admin, *arguments):
+    return cli.main([
         "--data-dir", str(tmp_path),
+        *arguments,
+        "--actor-id", admin["id"]
+    ])
+
+
+def create_user(tmp_path, capsys, name="Alex"):
+    admin = create_admin(tmp_path, capsys)
+
+    run_as_admin(
+        tmp_path,
+        admin,
+        "add-user",
+        "--name", name
+    )
+    capsys.readouterr()
+
+    users = json.loads(
+        (tmp_path / "users.json").read_text(encoding="utf-8")
+    )
+    return next(user for user in users if user["name"] == name)
+
+
+def create_project(tmp_path, capsys, title="CLI Tool"):
+    admin = create_admin(tmp_path, capsys)
+    create_user_with_existing_admin(
+        tmp_path, capsys, admin, "Alex"
+    )
+
+    run_as_admin(
+        tmp_path,
+        admin,
         "add-project",
         "--user", "Alex",
         "--title", title,
         "--description", "A project for testing"
-    ])
+    )
     capsys.readouterr()
 
     projects = json.loads(
@@ -38,15 +68,39 @@ def create_project(tmp_path, capsys, title="CLI Tool"):
     return projects[0]
 
 
-def create_task(tmp_path, capsys, title="Implement add-task"):
-    create_project(tmp_path, capsys)
+def create_user_with_existing_admin(tmp_path, capsys, admin, name):
+    run_as_admin(
+        tmp_path,
+        admin,
+        "add-user",
+        "--name", name
+    )
+    capsys.readouterr()
 
-    cli.main([
-        "--data-dir", str(tmp_path),
+
+def create_task(tmp_path, capsys, title="Implement add-task"):
+    admin = create_admin(tmp_path, capsys)
+    create_user_with_existing_admin(
+        tmp_path, capsys, admin, "Alex"
+    )
+
+    run_as_admin(
+        tmp_path,
+        admin,
+        "add-project",
+        "--user", "Alex",
+        "--title", "CLI Tool",
+        "--description", "A project for testing"
+    )
+    capsys.readouterr()
+
+    run_as_admin(
+        tmp_path,
+        admin,
         "add-task",
         "--project", "CLI Tool",
         "--title", title
-    ])
+    )
     capsys.readouterr()
 
     tasks = json.loads(
@@ -55,14 +109,47 @@ def create_task(tmp_path, capsys, title="Implement add-task"):
     return tasks[0]
 
 
+class TestBootstrap:
+
+    def test_bootstrap_admin_command(self, tmp_path, capsys):
+        result = cli.main([
+            "--data-dir", str(tmp_path),
+            "bootstrap-admin",
+            "--name", "Admin"
+        ])
+
+        captured = capsys.readouterr()
+
+        assert result == 0
+        assert "Admin" in captured.out
+        assert "ID:" in captured.out
+
+    def test_bootstrap_admin_cannot_be_repeated(
+        self, tmp_path, capsys
+    ):
+        create_admin(tmp_path, capsys)
+
+        result = cli.main([
+            "--data-dir", str(tmp_path),
+            "bootstrap-admin",
+            "--name", "Second Admin"
+        ])
+
+        captured = capsys.readouterr()
+
+        assert result == 1
+        assert "Error:" in captured.err
+
+
 class TestAddCommands:
 
     def test_add_user_command(self, tmp_path, capsys):
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "add-user",
-            "--name", "Alex"
-        ])
+        admin = create_admin(tmp_path, capsys)
+
+        result = run_as_admin(
+            tmp_path, admin,
+            "add-user", "--name", "Alex"
+        )
 
         captured = capsys.readouterr()
 
@@ -72,17 +159,18 @@ class TestAddCommands:
         users = json.loads(
             (tmp_path / "users.json").read_text()
         )
-        assert len(users) == 1
-        assert users[0]["name"] == "Alex"
-        assert users[0]["role"] == "user"
+        alex = next(user for user in users if user["name"] == "Alex")
+        assert alex["role"] == "user"
 
     def test_add_admin_user_command(self, tmp_path, capsys):
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        admin = create_admin(tmp_path, capsys)
+
+        result = run_as_admin(
+            tmp_path, admin,
             "add-user",
-            "--name", "Admin",
+            "--name", "Second Admin",
             "--role", "admin"
-        ])
+        )
 
         captured = capsys.readouterr()
 
@@ -92,18 +180,25 @@ class TestAddCommands:
         users = json.loads(
             (tmp_path / "users.json").read_text()
         )
-        assert users[0]["role"] == "admin"
+        created = next(
+            user for user in users
+            if user["name"] == "Second Admin"
+        )
+        assert created["role"] == "admin"
 
     def test_add_project_command(self, tmp_path, capsys):
-        create_user(tmp_path, capsys)
+        admin = create_admin(tmp_path, capsys)
+        create_user_with_existing_admin(
+            tmp_path, capsys, admin, "Alex"
+        )
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        result = run_as_admin(
+            tmp_path, admin,
             "add-project",
             "--user", "Alex",
             "--title", "CLI Tool",
             "--description", "Testing project"
-        ])
+        )
 
         captured = capsys.readouterr()
 
@@ -118,14 +213,25 @@ class TestAddCommands:
         assert projects[0]["description"] == "Testing project"
 
     def test_add_task_command(self, tmp_path, capsys):
-        create_project(tmp_path, capsys)
+        admin = create_admin(tmp_path, capsys)
+        create_user_with_existing_admin(
+            tmp_path, capsys, admin, "Alex"
+        )
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        run_as_admin(
+            tmp_path, admin,
+            "add-project",
+            "--user", "Alex",
+            "--title", "CLI Tool"
+        )
+        capsys.readouterr()
+
+        result = run_as_admin(
+            tmp_path, admin,
             "add-task",
             "--project", "CLI Tool",
             "--title", "Implement add-task"
-        ])
+        )
 
         captured = capsys.readouterr()
 
@@ -144,7 +250,6 @@ class TestListCommands:
     @pytest.mark.parametrize(
         ("command", "message"),
         [
-            ("list-users", "No users found."),
             ("list-projects", "No projects found."),
             ("list-tasks", "No tasks found."),
         ]
@@ -152,67 +257,69 @@ class TestListCommands:
     def test_empty_list_commands(
         self, tmp_path, capsys, command, message
     ):
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            command
-        ])
+        admin = create_admin(tmp_path, capsys)
 
+        result = run_as_admin(tmp_path, admin, command)
         captured = capsys.readouterr()
 
         assert result == 0
         assert message in captured.out
 
     def test_list_users_command(self, tmp_path, capsys):
-        create_user(tmp_path, capsys)
+        admin = create_admin(tmp_path, capsys)
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "list-users"
-        ])
+        run_as_admin(
+            tmp_path, admin,
+            "add-user", "--name", "Alex"
+        )
+        capsys.readouterr()
 
+        result = run_as_admin(tmp_path, admin, "list-users")
         captured = capsys.readouterr()
 
         assert result == 0
         assert "Alex" in captured.out
+        assert "Admin" in captured.out
 
     def test_list_projects_command(self, tmp_path, capsys):
-        create_project(tmp_path, capsys)
+        project = create_project(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "list-projects"
-        ])
-
+        result = run_as_admin(
+            tmp_path, admin, "list-projects"
+        )
         captured = capsys.readouterr()
 
         assert result == 0
-        assert "CLI Tool" in captured.out
+        assert project["title"] in captured.out
 
     def test_list_tasks_command(self, tmp_path, capsys):
-        create_task(tmp_path, capsys)
+        task = create_task(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "list-tasks"
-        ])
-
+        result = run_as_admin(tmp_path, admin, "list-tasks")
         captured = capsys.readouterr()
 
         assert result == 0
-        assert "Implement add-task" in captured.out
+        assert task["title"] in captured.out
 
 
 class TestViewCommands:
 
     def test_view_user_command(self, tmp_path, capsys):
         user = create_user(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "view-user",
-            "--id", user["id"]
-        ])
-
+        result = run_as_admin(
+            tmp_path, admin,
+            "view-user", "--id", user["id"]
+        )
         captured = capsys.readouterr()
 
         assert result == 0
@@ -222,13 +329,14 @@ class TestViewCommands:
 
     def test_view_project_command(self, tmp_path, capsys):
         project = create_project(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "view-project",
-            "--id", project["id"]
-        ])
-
+        result = run_as_admin(
+            tmp_path, admin,
+            "view-project", "--id", project["id"]
+        )
         captured = capsys.readouterr()
 
         assert result == 0
@@ -238,13 +346,14 @@ class TestViewCommands:
 
     def test_view_task_command(self, tmp_path, capsys):
         task = create_task(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            "view-task",
-            "--id", task["id"]
-        ])
-
+        result = run_as_admin(
+            tmp_path, admin,
+            "view-task", "--id", task["id"]
+        )
         captured = capsys.readouterr()
 
         assert result == 0
@@ -263,12 +372,12 @@ class TestViewCommands:
     def test_view_missing_record(
         self, tmp_path, capsys, command, record_id, message
     ):
-        result = cli.main([
-            "--data-dir", str(tmp_path),
-            command,
-            "--id", record_id
-        ])
+        admin = create_admin(tmp_path, capsys)
 
+        result = run_as_admin(
+            tmp_path, admin,
+            command, "--id", record_id
+        )
         captured = capsys.readouterr()
 
         assert result == 1
@@ -279,15 +388,17 @@ class TestUpdateCommands:
 
     def test_update_user_command(self, tmp_path, capsys):
         user = create_user(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        result = run_as_admin(
+            tmp_path, admin,
             "update-user",
             "--id", user["id"],
             "--name", "Alex Updated",
             "--role", "admin"
-        ])
-
+        )
         captured = capsys.readouterr()
 
         assert result == 0
@@ -296,20 +407,26 @@ class TestUpdateCommands:
         users = json.loads(
             (tmp_path / "users.json").read_text()
         )
-        assert users[0]["name"] == "Alex Updated"
-        assert users[0]["role"] == "admin"
+        updated = next(
+            item for item in users
+            if item["id"] == user["id"]
+        )
+        assert updated["name"] == "Alex Updated"
+        assert updated["role"] == "admin"
 
     def test_update_project_command(self, tmp_path, capsys):
         project = create_project(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        result = run_as_admin(
+            tmp_path, admin,
             "update-project",
             "--id", project["id"],
             "--title", "Updated Project",
             "--description", "Updated description"
-        ])
-
+        )
         captured = capsys.readouterr()
 
         assert result == 0
@@ -323,14 +440,16 @@ class TestUpdateCommands:
 
     def test_update_task_command(self, tmp_path, capsys):
         task = create_task(tmp_path, capsys)
+        admin = json.loads(
+            (tmp_path / "users.json").read_text()
+        )[0]
 
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        result = run_as_admin(
+            tmp_path, admin,
             "update-task",
             "--id", task["id"],
             "--status", "completed"
-        ])
-
+        )
         captured = capsys.readouterr()
 
         assert result == 0
@@ -347,18 +466,34 @@ class TestCLIErrorHandling:
     def test_manager_value_error_is_handled(
         self, tmp_path, capsys
     ):
-        result = cli.main([
-            "--data-dir", str(tmp_path),
+        admin = create_admin(tmp_path, capsys)
+
+        result = run_as_admin(
+            tmp_path, admin,
             "add-project",
             "--user", "Unknown",
             "--title", "CLI Tool"
-        ])
-
+        )
         captured = capsys.readouterr()
 
         assert result == 1
         assert "Error:" in captured.err
         assert "User not found." in captured.err
+
+    def test_authorization_error_is_handled(
+        self, tmp_path, capsys
+    ):
+        create_admin(tmp_path, capsys)
+
+        result = cli.main([
+            "--data-dir", str(tmp_path),
+            "list-users",
+            "--actor-id", "invalid-id"
+        ])
+        captured = capsys.readouterr()
+
+        assert result == 1
+        assert "Error:" in captured.err
 
     def test_os_error_is_handled(
         self, tmp_path, capsys, monkeypatch
@@ -370,9 +505,9 @@ class TestCLIErrorHandling:
 
         result = cli.main([
             "--data-dir", str(tmp_path),
-            "list-users"
+            "bootstrap-admin",
+            "--name", "Admin"
         ])
-
         captured = capsys.readouterr()
 
         assert result == 1
