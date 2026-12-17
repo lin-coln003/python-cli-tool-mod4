@@ -4,5 +4,11 @@
         "title": "Implement add-task",
         "project_id": "b4d5698c-fd5a-4561-87ce-9bc5981bc94b",
         "status": "pending"
+    },
+    {
+        "id": "56b87cec-47ef-4cb9-9961-c0663c77762d",
+        "title": "Implement add-task",
+        "project_id": "b4d5698c-fd5a-4561-87ce-9bc5981bc94b",
+        "status": "completed"
     }
 ]
