@@ -1,0 +1,10 @@
+[
+    {
+        "id": "8257f9f0-422f-40b8-96f7-d1eca13e3235",
+        "name": "Alex",
+        "role": "admin",
+        "project_ids": [
+            "b4d5698c-fd5a-4561-87ce-9bc5981bc94b"
+        ]
+    }
+]
