@@ -102,13 +102,18 @@ class TestSaveData:
 
         assert load_data(file_path) == [{"name": "John"}]
 
+    
     def test_save_file_access_error(self, tmp_path, monkeypatch):
         file_path = tmp_path / "users.json"
 
         def raise_permission_error(*args, **kwargs):
             raise PermissionError("Permission denied")
 
-        monkeypatch.setattr(Path, "open", raise_permission_error)
+        monkeypatch.setattr(
+            "utils.storage.tempfile.NamedTemporaryFile",
+            raise_permission_error
+        )
 
         with pytest.raises(PermissionError, match="Permission denied"):
-            save_data(file_path, [])
+            save_data(file_path, [{"name": "Alex"}])
+
