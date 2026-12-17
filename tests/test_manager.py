@@ -67,8 +67,24 @@ class TestUserManagement:
             user.id,
             role="admin"
         )
-
+    
         assert updated_user.role == "admin"
+
+    
+    def test_update_user_with_duplicate_name(self, manager):
+        first_user = manager.add_user("Alex")
+        second_user = manager.add_user("John")
+
+        with pytest.raises(ValueError, match="Another user already has this name"):
+            manager.update_user(second_user.id, name=first_user.name)
+
+
+    def test_update_user_with_invalid_role(self, manager):
+        user = manager.add_user("Alex")
+
+        with pytest.raises(ValueError, match="Invalid user role"):
+            manager.update_user(user.id, role="moderator")
+
 
     def test_update_nonexistent_user(self, manager):
         with pytest.raises(ValueError, match="User not found"):
